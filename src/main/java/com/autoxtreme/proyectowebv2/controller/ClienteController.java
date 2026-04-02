@@ -41,15 +41,15 @@ public class ClienteController {
         System.out.println(cliente);
         try {
             repoCli.save(cliente);
-            model.addAttribute("lstClientes", repoCli.findAll());
+            model.addAttribute("cliente", new Cliente());
+            model.addAttribute("lstCliente", repoCli.findAll());
             model.addAttribute("mensaje", "Registro OK");
         } catch(Exception e) {
             model.addAttribute("mensaje", "No se Registró");
         }
+    
         return "crud-clientes";
     }
-
-
 
     @PostMapping("/actualizarCli")
     public String actualizarCliente(@ModelAttribute Cliente cliente, Model model) {

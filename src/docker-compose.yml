@@ -1,0 +1,11 @@
+version: '3.9'
+
+services:
+  springboot-app:
+    build: .
+    container_name: mi-svc_-springboot
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev   # cambia a prod cuando corresponda
+    restart: unless-stopped

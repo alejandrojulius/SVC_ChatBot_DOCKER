@@ -24,7 +24,7 @@ public class Carro {
     private String origen;
 
     @Column(name = "combustible")
-    private String Combustible;
+    private String combustible;
 
     @Column(name = "precio")
     private double precio;

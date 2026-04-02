@@ -22,18 +22,22 @@ public class CarroController {
     @GetMapping("/carro")
     public String cargarPagCarro(Model model){
         model.addAttribute("carro", new Carro());
+        System.out.println(repoCar.findById(1).get().getDescripcion());
+        //System.out.println(repoCar.findById(1).get().getObjMarca().getIdmarca());        
+        //System.out.println(repoCar.findById(1).get().getObjMarca().getDescripcion());
         model.addAttribute("lstMarca", repoMar.findAll());
         model.addAttribute("lstCarros", repoCar.findAll());
         System.out.println("listaa");
         return "crud-carros";
     }
-
-    /* @PostMapping("/carro/agregar")
+/* 
+     @PostMapping("/carro/agregar")
     public String agregarCarro(@ModelAttribute Carro carro, Model model) {
         // leer los datos ingresados
         System.out.println(carro);
         try {
             repoCar.save(carro);
+            model.addAttribute("carro", new Carro());
             model.addAttribute("lstMarca", repoMar.findAll());
             model.addAttribute("lstCarros", repoCar.findAll());
             model.addAttribute("mensaje", "Registro OK");
@@ -47,8 +51,13 @@ public class CarroController {
     public String cargaActualizarCarro(@ModelAttribute Carro carro, Model model) {
         //model.addAttribute("carro", new Carro());
         model.addAttribute("carro", repoCar.findById(carro.getId()));
-        model.addAttribute("lstMarca", repoMar.findAll());
-        model.addAttribute("lstCarros", repoCar.findAll());
+        System.out.println(repoCar.findById(carro.getId()).get().getId());
+        System.out.println(repoCar.findById(carro.getId()).get().getDescripcion());
+        System.out.println(repoCar.findById(carro.getId()).get().getCombustible());
+        System.out.println(repoCar.findById(carro.getId()).get().getObjMarca().getIdmarca());
+System.out.println(repoCar.findById(carro.getId()).get().getObjMarca().getDescripcion());        
+        //model.addAttribute("lstMarca", repoMar.findAll());
+        //model.addAttribute("lstCarros", repoCar.findAll());
         return "crud-carros";
     }
 
@@ -115,7 +124,7 @@ public class CarroController {
     public String agregarCarro(@ModelAttribute Carro carro,
                                Model model) {
         // leer los datos ingresados
-        System.out.println(carro);
+        //System.out.println(carro);
         model.addAttribute("lstMarca", repoMar.findAll());
         model.addAttribute("lstCarros", repoCar.findAll());
         try {
@@ -124,22 +133,25 @@ public class CarroController {
             }
             else {
                 model.addAttribute("mensaje2", "Registrar un texto válido en la descripción: "+ carro.getDescripcion());
+                model.addAttribute("carro", new Carro());
                 return "crud-carros";
             }
-
+/* 
             if (carro.getObjMarca().getIdmarca() != -1) {
                 carro.getObjMarca().setIdmarca(carro.getObjMarca().getIdmarca());
             }
             else {
                 model.addAttribute("mensaje2", "Ingrese un categoria válida: "+ carro.getObjMarca().getIdmarca());
+                model.addAttribute("carro", new Carro());
                 return "crud-carros";
-            }
+            }*/
 
             if (validarOrigen(carro.getOrigen())) {
                 carro.setOrigen(carro.getOrigen());
             }
             else {
                 model.addAttribute("mensaje2", "Registrar un texto válido en el origen: "+ carro.getOrigen());
+                model.addAttribute("carro", new Carro());
                 return "crud-carros";
             }
 
@@ -148,6 +160,7 @@ public class CarroController {
             }
             else {
                 model.addAttribute("mensaje2", "Registrar un texto válido en el combustible: "+ carro.getCombustible());
+                model.addAttribute("carro", new Carro());
                 return "crud-carros";
             }
 
@@ -156,6 +169,7 @@ public class CarroController {
             }
             else {
                 model.addAttribute("mensaje2", "Ingrese un precio válido: "+ carro.getPrecio());
+                model.addAttribute("carro", new Carro());
                 return "crud-carros";
             }
 
@@ -164,6 +178,7 @@ public class CarroController {
             }
             else {
                 model.addAttribute("mensaje2", "Ingrese un stock válido: "+ carro.getStock());
+                model.addAttribute("carro", new Carro());
                 return "crud-carros";
             }
             repoCar.save(carro);

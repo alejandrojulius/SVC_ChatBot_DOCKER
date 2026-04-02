@@ -30,8 +30,8 @@
 					</div>
 
 					<div class="form-group">
-						<label for="inputMarca">Marca</label> <select id="inputMarca"
-							name="cboMarca" th:field="*{objMarca}" class="form-control">
+						<label for="">Marca</label> 
+						<select id="cboMarca" name="cboMarca" th:field="*{objMarca}" class="form-control">
 							<option value="-1">Seleccione...</option>
 							<option th:each="m : ${lstMarca}" th:value="${m.idmarca}"
 								th:text="${m.descripcion}"></option>
@@ -60,8 +60,7 @@
 							pattern="[1-9]+[0-9]*" name="txtStock" th:field="*{stock}"
 							class="form-control" value="">
 					</div>
-					<input style="display: none" type="text" name="txtMarca"
-						id="txtMarca" class="form-control" th:field="*{objMarca}">
+					
 					<button type="submit" class="btn btn-info">Agregar</button>
 					<button type="submit" class="btn btn-success">Actualizar</button>
 

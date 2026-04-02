@@ -8,6 +8,18 @@
           integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm"
           crossorigin="anonymous">
     <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .mermaid {
+            display: flex;
+            justify-content: center;
+            margin: 15px 0;
+            background-color: #f9f9f9;
+            padding: 10px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+    </style>
 </head>
 <body style="margin-top: 75px; margin-left: 100px; background-image: linear-gradient(to right, #e4afcb 0%, #b8cbb8 0%, #b8cbb8 0%, #e2c58b 30%, #c2ce9c 64%, #7edbdc 100%) ;opacity: 100%;">
 <div class="container mt-4 col-lg-4">
@@ -21,19 +33,43 @@
 		    </div>
 		    <div class="form-group">
 		        <label for="user">Usuario</label>
-		        <input type="text" id="user" name="user" class="form-control">
+		        <input type="text"  id="user" name="user" class="form-control">
 		    </div>
 		    <div class="form-group">
 		        <label for="clave">Password</label>
-		        <input type="password" id="clave" name="clave" class="form-control">
+		        <input type="password"  id="clave"  name="clave" class="form-control">
 		    </div>
+            
 		    <input type="submit" value="Ingresar" class="btn btn-primary btn-block">
 		</form>
+      
             <br>
             <div class="alert alert-danger" role="alert" th:if="${mensaje}" th:text="${mensaje}"></div>
         </div>
     </div>
 </div>
+        <br>
+        <h1 class="text-2xl font-bold mb-4 text-center text-gray-800">SVCboot</h1>
+
+        <div class="flex-1 overflow-y-auto mb-4 p-4 bg-white rounded-lg shadow">
+            <div id="chat-messages" class="space-y-4"></div>
+        </div>        
+        <form id="chat-form" class="flex items-center">
+            <input
+                    type="text"
+                    id="message-input"
+                    name="message"
+                    placeholder="Ingresa tu consulta..."
+                    class="flex-1 p-2 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+            >
+            <button
+                    type="submit"
+                    class="bg-blue-500 text-white px-4 py-2 rounded-r-lg hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+                Enviar
+            </button>
+        </form>  
 <script src="https://code.jquery.com/jquery-3.2.1.slim.min.js"
         integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN"
         crossorigin="anonymous"></script>
@@ -46,18 +82,118 @@
         integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl"
         crossorigin="anonymous">
 </script>
+
 <script>
-  window.watsonAssistantChatOptions = {
-    integrationID: "ffbd24c3-e27a-43aa-847e-0c678c6827b0", // The ID of this integration.
-    region: "us-south", // The region your integration is hosted in.
-    serviceInstanceID: "8236545e-3e76-429a-b96f-9974ad11adf0", // The ID of your service instance.
-    onLoad: async (instance) => { await instance.render(); }
-  };
-  setTimeout(function(){
-    const t=document.createElement('script');
-    t.src="https://web-chat.global.assistant.watson.appdomain.cloud/versions/" + (window.watsonAssistantChatOptions.clientVersion || 'latest') + "/WatsonAssistantChatEntry.js";
-    document.head.appendChild(t);
-  });
+    const chatForm = document.getElementById('chat-form');
+    const messageInput = document.getElementById('message-input');
+    const chatMessages = document.getElementById('chat-messages');
+
+    chatForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const message = messageInput.value;
+        if (!message) return;
+
+        // Add user message to chat
+        addMessageToChat('User', message);
+
+        // Clear input
+        messageInput.value = '';
+
+        // Fetch streaming data from the server
+        try {
+            const response = await fetchStreamWithRetry('/stream?message=' + encodeURIComponent(message));
+            const reader = response.body.getReader();
+            
+            // Create bot message container
+            const messageElement = document.createElement('div');
+            messageElement.className = 'bot-message bg-gray-100 p-3 rounded-lg';
+            messageElement.innerHTML = `
+                <div class="font-bold text-green-600">Bot:</div>
+                <div class="message-content"></div>
+            `;
+            chatMessages.appendChild(messageElement);
+            const contentElement = messageElement.querySelector('.message-content');
+            
+            await processStream(reader, contentElement);
+        } catch (error) {
+            console.error('Error devolviendo la respuesta del chatbot:', error);
+            addMessageToChat('SVCboot', 'Ocurrio un error procesando el mensaje. Intenta de nuevo.');
+        }
+    });
+
+    async function fetchStreamWithRetry(url, retries = 3) {
+        for (let i = 0; i < retries; i++) {
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                return response;
+            } catch (e) {
+                console.error(`Attempt ${i + 1} failed: ${e.message}`);
+                if (i === retries - 1) throw e;
+                await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1 second before retrying
+            }
+        }
+    }
+
+    async function processStream(reader, contentElement) {
+        const decoder = new TextDecoder("utf-8");
+        let fullContent = '';
+        
+        try {
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                fullContent += decoder.decode(value, { stream: true });
+                contentElement.innerHTML = formatContent(fullContent);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            // Render mermaid diagrams after streaming completes
+            if (window.mermaid) {
+                mermaid.contentLoaded();
+            }
+        } catch (error) {
+            console.error('Error processing stream:', error);
+            contentElement.innerHTML = '<div style="color: red;">Error: ' + error.message + '</div>';
+        }
+    }
+
+    function formatContent(content) {
+        // Split content by mermaid blocks
+        const parts = content.split(/(```mermaid[\s\S]*?```)/);
+        
+        return parts.map(part => {
+            if (part.match(/^```mermaid/)) {
+                // This is a mermaid block - extract the diagram code
+                const code = part.replace(/```mermaid\n/, '').replace(/\n```$/, '').trim();
+                return '<div class="mermaid">' + code + '</div>';
+            } else {
+                // Regular text - escape HTML and convert newlines to <br>
+                return escapeHtml(part).replace(/\n/g, '<br>');
+            }
+        }).join('');
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function addMessageToChat(sender, content) {
+        const messageElement = document.createElement('div');
+        messageElement.className = `${sender.toLowerCase()}-message ${sender === 'User' ? 'bg-blue-100' : 'bg-gray-100'} p-3 rounded-lg`;
+        messageElement.innerHTML = `
+            <div class="font-bold ${sender === 'User' ? 'text-blue-600' : 'text-green-600'}">${sender}:</div>
+            <div class="message-content">${content}</div>
+        `;
+        chatMessages.appendChild(messageElement);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        return messageElement;
+    }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+<script>
+    mermaid.initialize({ startOnLoad: true, theme: 'light' });
 </script>
 </body>
 </html>
